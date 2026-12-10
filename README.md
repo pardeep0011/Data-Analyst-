@@ -249,9 +249,13 @@ pip install duckdb
 import duckdb
 
 con = duckdb.connect()
-con.execute("CREATE TABLE uber AS SELECT * FROM read_csv_auto('Uber Request Data.csv')")
 
-# Example query
+# The SQL file first builds the query-ready `uber` view, including
+# hour, time_slot, req_date, driver_id, and trip_duration_mins.
+sql = open("sql_insights.sql", encoding="utf-8").read()
+con.execute(sql)
+
+# Example query after the view has been created
 print(con.execute("SELECT Status, COUNT(*) FROM uber GROUP BY Status").df())
 ```
 
