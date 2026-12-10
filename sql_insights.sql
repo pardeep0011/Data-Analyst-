@@ -1,4 +1,51 @@
 -- ============================================================
+--  PREPARE A QUERY-READY VIEW FROM THE RAW UBER CSV
+--  This view creates the derived fields used by the 10 queries below.
+-- ============================================================
+
+CREATE OR REPLACE VIEW uber AS
+WITH parsed AS (
+    SELECT
+        *,
+        COALESCE(
+            TRY_STRPTIME(CAST("Request timestamp" AS VARCHAR), '%d/%m/%Y %H:%M'),
+            TRY_STRPTIME(CAST("Request timestamp" AS VARCHAR), '%d-%m-%Y %H:%M:%S'),
+            TRY_STRPTIME(CAST("Request timestamp" AS VARCHAR), '%d/%m/%Y %H:%M:%S'),
+            TRY_STRPTIME(CAST("Request timestamp" AS VARCHAR), '%Y-%m-%d %H:%M:%S')
+        ) AS request_ts,
+        COALESCE(
+            TRY_STRPTIME(CAST("Drop timestamp" AS VARCHAR), '%d/%m/%Y %H:%M'),
+            TRY_STRPTIME(CAST("Drop timestamp" AS VARCHAR), '%d-%m-%Y %H:%M:%S'),
+            TRY_STRPTIME(CAST("Drop timestamp" AS VARCHAR), '%d/%m/%Y %H:%M:%S'),
+            TRY_STRPTIME(CAST("Drop timestamp" AS VARCHAR), '%Y-%m-%d %H:%M:%S')
+        ) AS drop_ts
+    FROM READ_CSV('Uber Request Data.csv', header = true, all_varchar = true)
+)
+SELECT
+    "Request id" AS request_id,
+    "Pickup point" AS pickup_point,
+    NULLIF("Driver id", '') AS driver_id,
+    Status,
+    request_ts,
+    drop_ts,
+    EXTRACT(HOUR FROM request_ts)::INTEGER AS hour,
+    CAST(request_ts AS DATE) AS req_date,
+    CASE
+        WHEN request_ts IS NULL THEN NULL
+        WHEN EXTRACT(HOUR FROM request_ts) >= 4 AND EXTRACT(HOUR FROM request_ts) < 9 THEN 'Morning Rush'
+        WHEN EXTRACT(HOUR FROM request_ts) >= 9 AND EXTRACT(HOUR FROM request_ts) < 12 THEN 'Late Morning'
+        WHEN EXTRACT(HOUR FROM request_ts) >= 12 AND EXTRACT(HOUR FROM request_ts) < 17 THEN 'Afternoon'
+        WHEN EXTRACT(HOUR FROM request_ts) >= 17 AND EXTRACT(HOUR FROM request_ts) < 22 THEN 'Evening Rush'
+        ELSE 'Late Night'
+    END AS time_slot,
+    CASE
+        WHEN request_ts IS NOT NULL AND drop_ts IS NOT NULL
+        THEN DATE_DIFF('second', request_ts, drop_ts) / 60.0
+        ELSE NULL
+    END AS trip_duration_mins
+FROM parsed;
+
+-- ============================================================
 --  UBER REQUEST DATA — SQL INSIGHTS
 --  Tool: DuckDB (in-process SQL on the CSV)
 --  Analyst: Internship Project
