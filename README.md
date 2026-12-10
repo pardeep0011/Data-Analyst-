@@ -1,7 +1,6 @@
-# 🚗 Uber Request Data — EDA & Analytics Project
+# Uber Ride Requests: Exploratory Data Analysis
 
-> **BCA (AI & ML) | Jaipur National University | Internship Data Analytics Project**  
-> Complete Exploratory Data Analysis on Uber ride request data (2016) using Python, SQL, and Excel.
+An end-to-end analysis of Uber ride-request data using Python, SQL, and Excel. The project examines fulfilment rates, cancellations, driver availability, pickup locations, and time-based demand to identify operational bottlenecks.
 
 ---
 
